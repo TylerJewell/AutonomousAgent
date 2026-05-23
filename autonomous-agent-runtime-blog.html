@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Autonomous Operating Environment</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #15171a;
+      --muted: #5d6673;
+      --rule: #d8dde4;
+      --link: #064f8f;
+      --bg: #ffffff;
+      --code-bg: #f5f7fa;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.62;
+      font-size: 18px;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+    h1 {
+      font-size: 42px;
+      line-height: 1.14;
+      margin: 0 0 28px;
+      letter-spacing: 0;
+    }
+    h2 {
+      font-size: 25px;
+      line-height: 1.25;
+      margin: 44px 0 14px;
+      letter-spacing: 0;
+    }
+    p {
+      margin: 0 0 18px;
+    }
+    ul {
+      margin: 0 0 22px 24px;
+      padding: 0;
+    }
+    li {
+      margin: 6px 0;
+    }
+    blockquote {
+      margin: 28px 0;
+      padding: 16px 20px;
+      border-left: 4px solid var(--text);
+      background: var(--code-bg);
+      font-size: 20px;
+    }
+    .convergence {
+      margin: 30px 0 28px;
+      border: 1px solid var(--rule);
+      padding: 20px;
+      background: #f8fafc;
+    }
+    .convergence-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .convergence-box {
+      border: 1px solid var(--rule);
+      background: #ffffff;
+      padding: 16px;
+    }
+    .convergence-box h3,
+    .convergence-target h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+    .convergence-box p,
+    .convergence-target p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .convergence-arrow {
+      text-align: center;
+      color: var(--muted);
+      font-size: 28px;
+      line-height: 1;
+      margin: 4px 0 12px;
+    }
+    .convergence-target {
+      border: 2px solid var(--text);
+      background: #ffffff;
+      padding: 18px;
+      text-align: center;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 24px 0 30px;
+      border: 1px solid var(--rule);
+    }
+    table {
+      border-collapse: collapse;
+      min-width: 760px;
+      width: 100%;
+      font-size: 15px;
+      line-height: 1.45;
+      background: #ffffff;
+    }
+    th,
+    td {
+      border-bottom: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      padding: 10px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      background: #f5f7fa;
+      font-weight: 650;
+    }
+    tr:last-child td {
+      border-bottom: 0;
+    }
+    th:last-child,
+    td:last-child {
+      border-right: 0;
+    }
+    pre {
+      margin: 22px 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      background: #0f1720;
+      color: #eef3f8;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    }
+    .framework-examples {
+      display: block;
+      margin-top: 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    a {
+      color: var(--link);
+    }
+    .sources {
+      border-top: 1px solid var(--rule);
+      margin-top: 44px;
+      padding-top: 22px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+    .sources h2 {
+      color: var(--text);
+      font-size: 21px;
+      margin-top: 0;
+    }
+    .sources li {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 640px) {
+      body {
+        font-size: 17px;
+      }
+      main {
+        padding: 34px 18px 52px;
+      }
+      h1 {
+        font-size: 32px;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      .convergence-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>The Autonomous Operating Environment</h1>
+
+  <p>Software is starting to operate itself.</p>
+
+  <p>Not in flashes — full systems that wake up on their own, decide what to do next, call tools, coordinate with peers, recover from failure, and keep working without being asked. That kind of software is moving from demos into real businesses. It raises a question the current agent stack does not answer: where does it run.</p>
+
+  <p>Assembling an agent inside a framework is not the same as operating one inside a system a business depends on. Software that initiates its own work needs the properties that have always separated a service from a script — identity, durable state, recovery, coordination, observability, governance.</p>
+
+  <p>We call that an autonomous operating environment: a single place where autonomous systems are designed, built, deployed, observed, and governed, alongside the services they already work with.</p>
+
+  <p>Today, Akka is introducing AutonomousAgent: a new SDK component that runs self-operating software as a durable, model-driven process — with the identity, state, recovery, coordination, and governance of any other component in the runtime.</p>
+
+  <p>That is the difference between a framework and an operating environment.</p>
+
+  <h2>A Converging Market</h2>
+
+  <section class="convergence" aria-label="Agent frameworks and harnesses converging on an autonomous operating environment">
+    <div class="convergence-grid">
+      <div class="convergence-box">
+        <h3>Agent Frameworks</h3>
+        <p>Build agent systems. Define coordination. Model workflows and handoffs. Structure memory and state.</p>
+      </div>
+      <div class="convergence-box">
+        <h3>Agent Harnesses</h3>
+        <p>Operate agents in a workspace. Provide tools and permissions. Manage tasks, files, diffs, and review.</p>
+      </div>
+    </div>
+    <div class="convergence-arrow">↓</div>
+    <div class="convergence-target">
+      <h3>Autonomous Operating Environment</h3>
+      <p>Agents with identity, state, tools, scheduling, recovery, observability, governance, and human control.</p>
+    </div>
+  </section>
+
+  <p>Agent frameworks provide the application model:</p>
+
+  <ul>
+    <li>Google ADK: agent hierarchies, workflow agents, shared session state, delegation</li>
+    <li>CrewAI: agents, tasks, crews, flows, sequential and hierarchical processes</li>
+    <li>LangGraph: graph execution, checkpoints, persistence, interrupts, human-in-the-loop</li>
+    <li>Pydantic AI: typed agents, structured outputs, delegation, handoff, graph patterns</li>
+    <li>Microsoft Semantic Kernel / Agent Framework: concurrent, sequential, handoff, group chat, Magentic-style coordination</li>
+    <li>Other frameworks in this category: AutoGen, LlamaIndex, Agno, Mastra, LangChain, Spring AI, Semantic Kernel</li>
+  </ul>
+
+  <p>Agent harnesses provide the operating surface:</p>
+
+  <ul>
+    <li>OpenAI Codex: cloud tasks, parallel work, repository context, pull requests</li>
+    <li>Claude Code: subagents, permissions, tool access, context separation, background work</li>
+    <li>Cursor: background agents, editor integration, repository tasks</li>
+    <li>Zed: agent threads, external agents, MCP tools, editor-based review</li>
+    <li>GitHub Copilot Workspace and related coding agents: issue-to-change workflows, repository-bound execution</li>
+    <li>Other harnesses in this category: Windsurf, Cline, Aider, Devin, Replit Agent, Sourcegraph Amp</li>
+  </ul>
+
+  <p>The convergence point is an autonomous operating environment:</p>
+
+  <ul>
+    <li>Agents can act without a user prompt.</li>
+    <li>Agents have scoped tools, identity, state, and permissions.</li>
+    <li>Work can be scheduled, resumed, retried, and reviewed.</li>
+    <li>The system records what happened and why.</li>
+    <li>Humans can inspect, approve, interrupt, and govern execution.</li>
+    <li>The agent system runs as a service, not only as a local session or script.</li>
+  </ul>
+
+  <h2>Operability, Not Orchestration</h2>
+
+  <p>"Orchestration" has become a catch-all. Calling one agent after another, routing a request to a specialist, fanning out and summarizing — all of it gets the same label. Those patterns are useful. They are not what makes a system operable.</p>
+
+  <p>An operable system has identity and role boundaries, durable execution and state, event-driven activation, reliable handoff, retries and recovery, traceable decisions, human review where it matters, governance over models and actions, and a path to deployment. Without these, multi-agent systems fail in predictable ways: they lose context, repeat side effects, burn tokens in loops, and make progress that cannot be resumed.</p>
+
+  <p>Agent infrastructure is starting to look less like prompt engineering and more like application infrastructure. That is the right direction.</p>
+
+  <h2>The Autonomous Framework Gap</h2>
+
+  <p>The current frameworks each solve part of the problem.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Framework type</th>
+          <th>What they do well</th>
+          <th>Common gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Agent composition frameworks</strong><span class="framework-examples">Google ADK, CrewAI, OpenAI Agents SDK, Pydantic AI</span></td>
+          <td>Define agents, tools, roles, handoffs, structured outputs, and guardrails.</td>
+          <td>They help compose agents, but durable execution, business state, activation, and operations remain mostly outside the agent model.</td>
+        </tr>
+        <tr>
+          <td><strong>Graph and workflow frameworks</strong><span class="framework-examples">LangGraph, LlamaIndex Workflows, Mastra, Semantic Kernel / Agent Framework</span></td>
+          <td>Model multi-step flows, branching, checkpoints, handoffs, and human-in-the-loop paths.</td>
+          <td>They improve orchestration, but developers still own side-effect safety, service runtime, deployment, and state consistency.</td>
+        </tr>
+        <tr>
+          <td><strong>Agent harness frameworks</strong><span class="framework-examples">LangChain Deep Agents, Claude Code subagents, Codex, Cursor, Zed</span></td>
+          <td>Give agents workspaces, files, tools, tasks, review, permissions, and isolation.</td>
+          <td>They are strong for supervised workspace execution, but not general runtimes for deployed autonomous services.</td>
+        </tr>
+        <tr>
+          <td><strong>Multi-agent society and swarm frameworks</strong><span class="framework-examples">CAMEL, AutoGen, Strands Agents, MetaGPT, AgentScope</span></td>
+          <td>Explore agent teams, role-based collaboration, swarms, debates, and simulated organizations.</td>
+          <td>They emphasize coordination patterns, but production reliability depends on an external runtime.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The categories differ, but the gap is consistent: agent reasoning and application execution remain separate.</p>
+
+  <p>Frameworks help define agents, tools, handoffs, graphs, workflows, guardrails, and collaboration patterns. Harnesses add workspaces, files, terminals, permissions, review loops, and isolation. Both are useful. Neither, by itself, is the same as a runtime for autonomous services.</p>
+
+  <p>The missing layer is responsible for waking the system up, preserving durable state, executing long-running work, handling side effects, recovering from failure, exposing operational state, and enforcing control.</p>
+
+  <p>Without that layer, the agent can reason about work, but the surrounding application still has to make the work happen.</p>
+
+  <h2>Introducing Akka's AutonomousAgent</h2>
+
+  <p>AutonomousAgent is a model-driven, durable process that works typed tasks to completion. It is not invoked once and returned. It is started — and from there it runs its own iteration loop, decides what to do next, calls tools, and persists progress until the task is finished. A few ideas hold it together.</p>
+
+  <p><strong>A goal and a set of capabilities.</strong> Each agent declares what it is for. The agent's definition states a goal in natural language and lists the task types it accepts. The model uses the goal to drive its own loop; the capabilities bound what kinds of work can be assigned to it. An agent stays narrow on purpose, so context stays scoped to one objective rather than being overloaded with competing ones.</p>
+
+  <p><strong>Tasks as first-class entities.</strong> Work given to an AutonomousAgent is a typed task with its own identity, its own typed result, and its own lifecycle. A task is created, runs to completion across many model iterations, and its result is persisted independently of the agent that produced it. External callers can start a task, query its state while it runs, and retrieve the typed result after the agent has moved on.</p>
+
+  <p><strong>A durable execution loop.</strong> The agent runs as a process, not a request. It iterates against the model, invokes tools, and writes its progress as it goes. If the node, the model call, or an external API fails, the agent resumes from where it was. Iteration limits are part of the capability declaration, so the loop is bounded by design.</p>
+
+  <p><strong>Built-in coordination.</strong> Multi-agent patterns are part of the component, not something the developer assembles around it. An AutonomousAgent can delegate a subtask to a specialist, hand a task off to a peer, lead a team sharing a task list, or moderate a turn-taking conversation between other agents. These patterns are exposed to the model as tools, so coordination is a decision the agent makes, not glue code wrapped around it.</p>
+
+  <p><strong>Notifications and observability.</strong> The runtime emits a stream of events for the agent's lifecycle, task progression, delegation and handoff, team activity, conversations, and detected struggle. External systems subscribe to that stream to monitor, react, and intervene.</p>
+
+  <h2>Fundamental Concepts</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>Meaning in AutonomousAgent</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Goal</td>
+          <td>The agent's objective, stated in natural language, that drives its iteration loop.</td>
+        </tr>
+        <tr>
+          <td>Capability</td>
+          <td>A task type the agent accepts, with the iteration limit allowed for that task.</td>
+        </tr>
+        <tr>
+          <td>Task</td>
+          <td>A typed unit of work with its own identity, typed result, and persisted lifecycle.</td>
+        </tr>
+        <tr>
+          <td>Iteration loop</td>
+          <td>The agent's own execution loop against the model, persisted at each step and resumable after failure.</td>
+        </tr>
+        <tr>
+          <td>Coordination</td>
+          <td>Built-in patterns the model can invoke: delegate, hand off, lead a team, moderate a conversation.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Example: A Monitoring Agent</h2>
+
+  <p>Consider an agent whose goal is to monitor temperature readings, decide whether each one is normal, needs follow-up, or requires escalation, and produce a typed decision that outlives the agent's run.</p>
+
+  <p>The agent is defined by its goal and the task types it accepts.</p>
+
+  <pre><code class="language-java">@Component(id = "temperature-monitor")
+public class TemperatureMonitoringAgent extends AutonomousAgent {
+
+  public record MonitoringDecision(
+      String readingId,
+      Severity severity,
+      String rationale,
+      boolean requiresEscalation) {}
+
+  @Override
+  public AgentDefinition definition() {
+    return AgentDefinition.builder()
+      .goal("""
+        Monitor temperature readings as they arrive.
+        For each reading, classify it as normal, follow-up, or escalation,
+        explain the rationale, and flag readings that require escalation.
+      """)
+      .capability(Task.of("review-reading")
+        .description("Review a single temperature reading and decide what to do.")
+        .resultConformsTo(MonitoringDecision.class)
+        .maxIterations(8))
+      .build();
+  }
+}</code></pre>
+
+  <p>A caller starts a task on the agent and later retrieves the typed result.</p>
+
+  <pre><code class="language-java">var taskId = componentClient.forAutonomousAgent()
+  .instance(TemperatureMonitoringAgent.class, UUID.randomUUID().toString())
+  .runSingleTask("review-reading", reading);
+
+MonitoringDecision decision = componentClient.forAutonomousAgent()
+  .forTask(taskId)
+  .get(MonitoringDecision.class);</code></pre>
+
+  <p>What is happening underneath is what makes this an autonomous agent rather than an agent call. The agent runs its own loop against the model, persists each step, can call tools or other agents along the way, and survives restarts. The task is a durable entity: it has an ID, it can be queried while it runs, and its result is available after the agent's process has moved on. If the work needs more than one specialist, the agent can delegate or hand off as part of the same task, without an external workflow describing the steps.</p>
+
+  <p>This pattern carries across the sample applications: summarizing release notes from upstream sources, classifying and tagging medical discharge records, and monitoring IoT sensor data. In each one the shape is the same: a declared goal, typed task capabilities, a durable loop, and results that live as first-class entities.</p>
+
+  <h2>Samples and Documentation</h2>
+
+  <p>The <a href="https://doc.akka.io/snapshots/wip-autonomous-agent/sdk/autonomous-agents.html">AutonomousAgent documentation</a> and the <a href="https://github.com/akka-samples/autonomous-agent-playground">Autonomous Agent Playground</a> ship the patterns end to end. The playground includes:</p>
+
+  <ul>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/helloworld">helloworld</a> — the most basic autonomous agent, answering a single question.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/pipeline">pipeline</a> — an agent processing three dependent tasks sequentially: collect, analyze, report.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/docreview">docreview</a> — a single agent reviewing documents for compliance against attached content.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/dynamic">dynamic</a> — a generic agent configured at runtime for different goals like summarization or translation.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/research">research</a> — a coordinator delegating to a researcher and an analyst, synthesizing findings together.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/consulting">consulting</a> — a coordinator routing problems via delegation for routine work or handoff for complex cases.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/support">support</a> — a triage agent classifying requests and handing off to billing or technical specialists.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/publishing">publishing</a> — a three-task pipeline: draft, human approval gate, publish, with task dependencies.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/debate">debate</a> — a moderator orchestrating structured rounds between an advocate and a critic, synthesizing conclusions.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/negotiation">negotiation</a> — a facilitator coordinating multi-round offers and counteroffers between buyer and seller.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/peerreview">peerreview</a> — a moderator coordinating technical, style, and compliance specialist reviewers.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/devteam">devteam</a> — a team lead decomposing a project into tasks; developers self-coordinate to claim work.</li>
+    <li><a href="https://github.com/akka-samples/autonomous-agent-playground/tree/main/deepdive">deepdive</a> — a comprehensive demo: handoff, delegation, teams, emergent behavior, task dependencies, and external approval.</li>
+  </ul>
+
+  <h2>Toward an Autonomous Operating Environment</h2>
+
+  <p>AutonomousAgent is the first component built specifically for software that operates on its own. It is not a wrapper, a workflow pattern, or an SDK helper layered over an LLM call. It is a runtime component — with the identity, state, recovery, observability, and governance that Akka already gives every other component in a system.</p>
+
+  <p>That is what completes an autonomous operating environment. The same runtime that hosts a service's endpoints, entities, workflows, and views now hosts the agents that operate them. One platform to design, build, deploy, observe, and govern the whole system — no second stack to bolt on, no separate plane for the autonomous parts.</p>
+
+  <p>Frameworks made agents programmable. Harnesses made agents usable. Runtimes make agents operable.</p>
+
+  <p>Akka is the operating environment for autonomous software.</p>
+
+  <section class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Akka autonomous agents: <a href="https://doc.akka.io/sdk/use-cases/autonomous-agents.html">https://doc.akka.io/sdk/use-cases/autonomous-agents.html</a></li>
+      <li>Akka multi-agent orchestration: <a href="https://doc.akka.io/sdk/agents/orchestrating.html">https://doc.akka.io/sdk/agents/orchestrating.html</a></li>
+      <li>Akka workflows: <a href="https://doc.akka.io/sdk/workflows.html">https://doc.akka.io/sdk/workflows.html</a></li>
+      <li>Akka timers: <a href="https://doc.akka.io/sdk/timed-actions.html">https://doc.akka.io/sdk/timed-actions.html</a></li>
+      <li>Google ADK multi-agent systems: <a href="https://google.github.io/adk-docs/agents/multi-agents/">https://google.github.io/adk-docs/agents/multi-agents/</a></li>
+      <li>Google ADK workflow agents: <a href="https://google.github.io/adk-docs/agents/workflow-agents/">https://google.github.io/adk-docs/agents/workflow-agents/</a></li>
+      <li>CrewAI documentation: <a href="https://docs.crewai.com/">https://docs.crewai.com/</a></li>
+      <li>CrewAI flows: <a href="https://docs.crewai.com/en/concepts/flows">https://docs.crewai.com/en/concepts/flows</a></li>
+      <li>CrewAI processes: <a href="https://docs.crewai.com/en/concepts/processes">https://docs.crewai.com/en/concepts/processes</a></li>
+      <li>LangGraph durable execution: <a href="https://langchain-5e9cc07a.mintlify.app/oss/python/langgraph/durable-execution">https://langchain-5e9cc07a.mintlify.app/oss/python/langgraph/durable-execution</a></li>
+      <li>LangGraph persistence: <a href="https://langchain-5e9cc07a.mintlify.app/oss/python/langgraph/persistence">https://langchain-5e9cc07a.mintlify.app/oss/python/langgraph/persistence</a></li>
+      <li>LangChain Deep Agents: <a href="https://langchain-5e9cc07a.mintlify.app/oss/python/deepagents/overview">https://langchain-5e9cc07a.mintlify.app/oss/python/deepagents/overview</a></li>
+      <li>Pydantic AI multi-agent patterns: <a href="https://pydantic.dev/docs/ai/guides/multi-agent-applications/">https://pydantic.dev/docs/ai/guides/multi-agent-applications/</a></li>
+      <li>OpenAI Agents SDK: <a href="https://openai.github.io/openai-agents-python/agents/">https://openai.github.io/openai-agents-python/agents/</a></li>
+      <li>Microsoft Semantic Kernel agent orchestration: <a href="https://learn.microsoft.com/en-us/semantic-kernel/frameworks/agent/agent-orchestration/">https://learn.microsoft.com/en-us/semantic-kernel/frameworks/agent/agent-orchestration/</a></li>
+      <li>LlamaIndex multi-agent workflows: <a href="https://docs.llamaindex.ai/en/stable/understanding/agent/multi_agent/">https://docs.llamaindex.ai/en/stable/understanding/agent/multi_agent/</a></li>
+      <li>Agno documentation: <a href="https://docs.agno.com/">https://docs.agno.com/</a></li>
+      <li>Mastra workflows: <a href="https://mastra.ai/workflows">https://mastra.ai/workflows</a></li>
+      <li>Strands Agents swarm pattern: <a href="https://strandsagents.com/docs/user-guide/concepts/multi-agent/swarm/">https://strandsagents.com/docs/user-guide/concepts/multi-agent/swarm/</a></li>
+      <li>AutoGen multi-agent conversation framework: <a href="https://microsoft.github.io/autogen/0.2/docs/Use-Cases/agent_chat">https://microsoft.github.io/autogen/0.2/docs/Use-Cases/agent_chat</a></li>
+      <li>CAMEL-AI framework: <a href="https://www.camel-ai.org/framework">https://www.camel-ai.org/framework</a></li>
+      <li>AgentScope documentation: <a href="https://docs.agentscope.io/">https://docs.agentscope.io/</a></li>
+      <li>MetaGPT repository: <a href="https://github.com/FoundationAgents/MetaGPT">https://github.com/FoundationAgents/MetaGPT</a></li>
+      <li>Hugging Face smolagents: <a href="https://huggingface.co/docs/smolagents/">https://huggingface.co/docs/smolagents/</a></li>
+      <li>OpenAI Codex cloud: <a href="https://developers.openai.com/codex/cloud">https://developers.openai.com/codex/cloud</a></li>
+      <li>Claude Code subagents: <a href="https://code.claude.com/docs/en/sub-agents">https://code.claude.com/docs/en/sub-agents</a></li>
+      <li>Zed AI overview: <a href="https://zed.dev/docs/ai/overview">https://zed.dev/docs/ai/overview</a></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
