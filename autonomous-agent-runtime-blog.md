@@ -39,7 +39,7 @@ Agent frameworks provide the application model:
 - LangGraph: graph execution, checkpoints, persistence, interrupts, human-in-the-loop
 - Pydantic AI: typed agents, structured outputs, delegation, handoff, graph patterns
 - Microsoft Semantic Kernel / Agent Framework: concurrent, sequential, handoff, group chat, Magentic-style coordination
-- Other frameworks in this category: AutoGen, LlamaIndex, Agno, Mastra, LangChain, Spring AI, Semantic Kernel
+- Other frameworks in this category: AutoGen, LlamaIndex, Agno, Mastra, LangChain, Spring AI
 
 Agent harnesses provide the operating surface:
 
@@ -90,13 +90,13 @@ Without that layer, the agent can reason about work, but the surrounding applica
 
 AutonomousAgent is a model-driven, durable process that works typed tasks to completion. It is not invoked once and returned. It is started — and from there it runs its own iteration loop, decides what to do next, calls tools, and persists progress until the task is finished. A few ideas hold it together.
 
-**A goal and a set of capabilities.** Each agent declares what it is for. The agent's definition states a goal in natural language and lists the task types it accepts. The model uses the goal to drive its own loop; the capabilities bound what kinds of work can be assigned to it. An agent stays narrow on purpose, so context stays scoped to one objective rather than being overloaded with competing ones.
+**A description, instructions, and a set of accepted tasks.** Each agent declares what it is for with a component description, which other agents and planners can use to understand its capabilities. The model-facing behavior comes from instructions, which can be defined statically or supplied per instance. Accepted task types bound what kinds of work can be assigned to the agent. An agent stays narrow on purpose, so context stays scoped to one objective rather than being overloaded with competing ones.
 
-**Tasks as first-class entities.** Work given to an AutonomousAgent is a typed task with its own identity, its own typed result, and its own lifecycle. A task is created, runs to completion across many model iterations, and its result is persisted independently of the agent that produced it. External callers can start a task, query its state while it runs, and retrieve the typed result after the agent has moved on.
+**Tasks as first-class entities.** Work given to an AutonomousAgent is a typed task instance created from a task definition. The task definition has a stable description and result schema. The task instance carries per-run instructions and optional attachments. A task is created, runs to completion across many model iterations, and its result is persisted independently of the agent that produced it. External callers can start a task, query its state while it runs, and retrieve the typed result after the agent has moved on.
 
 **A durable execution loop.** The agent runs as a process, not a request. It iterates against the model, invokes tools, and writes its progress as it goes. If the node, the model call, or an external API fails, the agent resumes from where it was. Iteration limits are part of the capability declaration, so the loop is bounded by design.
 
-**Built-in coordination.** Multi-agent patterns are part of the component, not something the developer assembles around it. An AutonomousAgent can delegate a subtask to a specialist, hand a task off to a peer, lead a team sharing a task list, or moderate a turn-taking conversation between other agents. These patterns are exposed to the model as tools, so coordination is a decision the agent makes, not glue code wrapped around it.
+**Built-in coordination.** Akka supports coordination through durable workflows and autonomous-agent capabilities, not untracked glue code around the model. An AutonomousAgent can delegate a subtask to a specialist, hand a task off to a peer, lead a team sharing a task list, or moderate a turn-taking conversation between other agents. These patterns are exposed to the model as tools, so coordination is a decision the agent makes inside the runtime's component model.
 
 **Notifications and observability.** The runtime emits a stream of events for the agent's lifecycle, task progression, delegation and handoff, team activity, conversations, and detected struggle. External systems subscribe to that stream to monitor, react, and intervene.
 
@@ -104,20 +104,27 @@ AutonomousAgent is a model-driven, durable process that works typed tasks to com
 
 | Concept | Meaning in AutonomousAgent |
 | --- | --- |
-| Goal | The agent's objective, stated in natural language, that drives its iteration loop. |
-| Capability | A task type the agent accepts, with the iteration limit allowed for that task. |
-| Task | A typed unit of work with its own identity, typed result, and persisted lifecycle. |
+| Description | Component metadata that states the agent's purpose and capabilities for discovery, planning, and coordination. |
+| Instructions | Model-facing guidance that shapes how the agent works on an instance or task. |
+| Accepted task | A task type the agent accepts, with the iteration limit allowed for that task. |
+| Task instance | A concrete unit of work with its own identity, instructions, typed result, and persisted lifecycle. |
 | Iteration loop | The agent's own execution loop against the model, persisted at each step and resumable after failure. |
 | Coordination | Built-in patterns the model can invoke: delegate, hand off, lead a team, moderate a conversation. |
 
 ## Example: A Monitoring Agent
 
-Consider an agent whose goal is to monitor temperature readings, decide whether each one is normal, needs follow-up, or requires escalation, and produce a typed decision that outlives the agent's run.
+Consider an agent that monitors temperature readings, decides whether each one is normal, needs follow-up, or requires escalation, and produces a typed decision that outlives the agent's run.
 
-The agent is defined by its goal and the task types it accepts.
+The agent is defined by its component description, instructions, and the task types it accepts.
 
 ```java
-@Component(id = "temperature-monitor")
+@Component(
+  id = "temperature-monitor",
+  description = """
+    Monitors temperature readings and classifies each reading as normal,
+    follow-up, or escalation.
+  """
+)
 public class TemperatureMonitoringAgent extends AutonomousAgent {
 
   public record MonitoringDecision(
@@ -126,19 +133,19 @@ public class TemperatureMonitoringAgent extends AutonomousAgent {
       String rationale,
       boolean requiresEscalation) {}
 
+  public static final TaskDefinition<MonitoringDecision> REVIEW_READING =
+    Task.define("review-reading")
+      .description("Review a single temperature reading and decide what to do.")
+      .resultConformsTo(MonitoringDecision.class);
+
   @Override
   public AgentDefinition definition() {
-    return AgentDefinition.builder()
-      .goal("""
-        Monitor temperature readings as they arrive.
+    return define()
+      .instructions("""
         For each reading, classify it as normal, follow-up, or escalation,
         explain the rationale, and flag readings that require escalation.
       """)
-      .capability(Task.of("review-reading")
-        .description("Review a single temperature reading and decide what to do.")
-        .resultConformsTo(MonitoringDecision.class)
-        .maxIterations(8))
-      .build();
+      .capability(TaskAcceptance.of(REVIEW_READING).maxIterationsPerTask(8));
   }
 }
 ```
@@ -146,36 +153,41 @@ public class TemperatureMonitoringAgent extends AutonomousAgent {
 A caller starts a task on the agent and later retrieves the typed result.
 
 ```java
-var taskId = componentClient.forAutonomousAgent()
-  .instance(TemperatureMonitoringAgent.class, UUID.randomUUID().toString())
-  .runSingleTask("review-reading", reading);
+var task = TemperatureMonitoringAgent.REVIEW_READING
+  .instructions("Review this temperature reading: " + reading);
 
-MonitoringDecision decision = componentClient.forAutonomousAgent()
+var taskId = componentClient
+  .forAutonomousAgent(TemperatureMonitoringAgent.class, UUID.randomUUID().toString())
+  .runSingleTask(task);
+
+var snapshot = componentClient
   .forTask(taskId)
-  .get(MonitoringDecision.class);
+  .get(TemperatureMonitoringAgent.REVIEW_READING);
+
+MonitoringDecision decision = snapshot.result().orElseThrow();
 ```
 
 What is happening underneath is what makes this an autonomous agent rather than an agent call. The agent runs its own loop against the model, persists each step, can call tools or other agents along the way, and survives restarts. The task is a durable entity: it has an ID, it can be queried while it runs, and its result is available after the agent's process has moved on. If the work needs more than one specialist, the agent can delegate or hand off as part of the same task, without an external workflow describing the steps.
 
-This pattern carries across the sample applications: summarizing release notes from upstream sources, classifying and tagging medical discharge records, and monitoring IoT sensor data. In each one the shape is the same: a declared goal, typed task capabilities, a durable loop, and results that live as first-class entities.
+This pattern carries across the sample applications: summarizing release notes from upstream sources, classifying and tagging medical discharge records, and monitoring IoT sensor data. In each one the shape is the same: a clear component description, model-facing instructions, typed task acceptance, a durable loop, and results that live as first-class entities.
 
 ## Samples and Documentation
 
-The [AutonomousAgent documentation](https://doc.akka.io/snapshots/wip-autonomous-agent/sdk/autonomous-agents.html) and the [Autonomous Agent Playground](https://github.com/akka-samples/autonomous-agent-playground) ship the patterns end to end. The playground includes:
+The [AutonomousAgent documentation](https://doc.akka.io/sdk/autonomous-agents.html) and the [Autonomous Agent Playground](https://github.com/akka-samples/autonomous-agent-playground) ship the patterns end to end. The playground includes:
 
-- [helloworld](https://github.com/akka-samples/autonomous-agent-playground/tree/main/helloworld) — the most basic autonomous agent, answering a single question.
-- [pipeline](https://github.com/akka-samples/autonomous-agent-playground/tree/main/pipeline) — an agent processing three dependent tasks sequentially: collect, analyze, report.
-- [docreview](https://github.com/akka-samples/autonomous-agent-playground/tree/main/docreview) — a single agent reviewing documents for compliance against attached content.
-- [dynamic](https://github.com/akka-samples/autonomous-agent-playground/tree/main/dynamic) — a generic agent configured at runtime for different goals like summarization or translation.
-- [research](https://github.com/akka-samples/autonomous-agent-playground/tree/main/research) — a coordinator delegating to a researcher and an analyst, synthesizing findings together.
-- [consulting](https://github.com/akka-samples/autonomous-agent-playground/tree/main/consulting) — a coordinator routing problems via delegation for routine work or handoff for complex cases.
-- [support](https://github.com/akka-samples/autonomous-agent-playground/tree/main/support) — a triage agent classifying requests and handing off to billing or technical specialists.
-- [publishing](https://github.com/akka-samples/autonomous-agent-playground/tree/main/publishing) — a three-task pipeline: draft, human approval gate, publish, with task dependencies.
-- [debate](https://github.com/akka-samples/autonomous-agent-playground/tree/main/debate) — a moderator orchestrating structured rounds between an advocate and a critic, synthesizing conclusions.
-- [negotiation](https://github.com/akka-samples/autonomous-agent-playground/tree/main/negotiation) — a facilitator coordinating multi-round offers and counteroffers between buyer and seller.
-- [peerreview](https://github.com/akka-samples/autonomous-agent-playground/tree/main/peerreview) — a moderator coordinating technical, style, and compliance specialist reviewers.
-- [devteam](https://github.com/akka-samples/autonomous-agent-playground/tree/main/devteam) — a team lead decomposing a project into tasks; developers self-coordinate to claim work.
-- [deepdive](https://github.com/akka-samples/autonomous-agent-playground/tree/main/deepdive) — a comprehensive demo: handoff, delegation, teams, emergent behavior, task dependencies, and external approval.
+- [helloworld](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/helloworld) — the most basic autonomous agent, answering a single question.
+- [pipeline](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/pipeline) — an agent processing three dependent tasks sequentially: collect, analyze, report.
+- [docreview](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/docreview) — a single agent reviewing documents for compliance against attached content.
+- [dynamic](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/dynamic) — a generic agent configured at runtime for different instructions like summarization or translation.
+- [research](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/research) — a coordinator delegating to a researcher and an analyst, synthesizing findings together.
+- [consulting](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/consulting) — a coordinator routing problems via delegation for routine work or handoff for complex cases.
+- [support](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/support) — a triage agent classifying requests and handing off to billing or technical specialists.
+- [publishing](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/publishing) — a three-task pipeline: draft, human approval gate, publish, with task dependencies.
+- [debate](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/debate) — a moderator orchestrating structured rounds between an advocate and a critic, synthesizing conclusions.
+- [negotiation](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/negotiation) — a facilitator coordinating multi-round offers and counteroffers between buyer and seller.
+- [peerreview](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/peerreview) — a moderator coordinating technical, style, and compliance specialist reviewers.
+- [devteam](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/devteam) — a team lead decomposing a project into tasks; developers self-coordinate to claim work.
+- [deepdive](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/deepdive) — a comprehensive demo: handoff, delegation, teams, emergent behavior, task dependencies, and external approval.
 
 ## Toward an Autonomous Operating Environment
 
@@ -189,7 +201,11 @@ Akka is the operating environment for autonomous software.
 
 ## Sources
 
-- Akka autonomous agents: https://doc.akka.io/sdk/use-cases/autonomous-agents.html
+- Akka autonomous agents: https://doc.akka.io/sdk/autonomous-agents.html
+- Akka defining autonomous agents: https://doc.akka.io/sdk/autonomous-agents/defining.html
+- Akka autonomous agent tasks: https://doc.akka.io/sdk/autonomous-agents/tasks.html
+- Akka autonomous agent coordination: https://doc.akka.io/sdk/autonomous-agents/coordination.html
+- Akka agents: https://doc.akka.io/sdk/agents.html
 - Akka multi-agent orchestration: https://doc.akka.io/sdk/agents/orchestrating.html
 - Akka workflows: https://doc.akka.io/sdk/workflows.html
 - Akka timers: https://doc.akka.io/sdk/timed-actions.html
