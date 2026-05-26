@@ -2,13 +2,13 @@
 
 Software is starting to operate itself.
 
-Not in flashes — full systems that wake up on their own, decide what to do next, call tools, coordinate with peers, recover from failure, and keep working without being asked. That kind of software is moving from demos into real businesses. It raises a question the current agent stack does not answer: where does it run.
+Not in flashes - full systems that wake themselves up when needed, work through tasks, call tools, coordinate with peers, recover from failure, and keep going until the job is done. Software is starting to take responsibility for how it will achieve its goals. That kind of software is moving from demos into real businesses. It raises a question the current agent stack does not answer: where does it run.
 
-Assembling an agent inside a framework is not the same as operating one inside a system a business depends on. Software that initiates its own work needs the properties that have always separated a service from a script — identity, durable state, recovery, coordination, observability, governance.
+Assembling an agent inside a framework is not the same as operating one inside a system a business depends on. Software that initiates its own work needs the properties that have always separated a service from a script - identity, durable state, recovery, scheduling, coordination, observability, governance, and human control.
 
 We call that an autonomous operating environment: a single place where autonomous systems are designed, built, deployed, observed, and governed, alongside the services they already work with.
 
-Today, Akka is introducing AutonomousAgent: a new SDK component that runs self-operating software as a durable, model-driven process — with the identity, state, recovery, coordination, and governance of any other component in the runtime.
+Today, Akka is introducing AutonomousAgent: a new SDK component for goal-directed, model-driven processes that run inside Akka's durable runtime - with the identity, state, recovery, coordination, and governance of any other component in the system.
 
 That is the difference between a framework and an operating environment.
 
@@ -80,9 +80,9 @@ The current frameworks each solve part of the problem.
 
 The categories differ, but the gap is consistent: agent reasoning and application execution remain separate.
 
-Frameworks help define agents, tools, handoffs, graphs, workflows, guardrails, and collaboration patterns. Harnesses add workspaces, files, terminals, permissions, review loops, and isolation. Both are useful. Neither, by itself, is the same as a runtime for autonomous services.
+Frameworks help define agents, tools, handoffs, graphs, workflows, guardrails, and collaboration patterns. Harnesses add workspaces, files, terminals, permissions, review loops, and isolation. Both are useful. Neither, by itself, is the same as a runtime for autonomous services. They help specify how agents reason, but stop short of specifying how the system should operate.
 
-The missing layer is responsible for waking the system up, preserving durable state, executing long-running work, handling side effects, recovering from failure, exposing operational state, and enforcing control.
+The missing layer is responsible for waking the system up, preserving durable state, executing long-running work, handling side effects, recovering from failure, exposing operational state, enforcing control, and making distributed behavior explainable.
 
 Without that layer, the agent can reason about work, but the surrounding application still has to make the work happen.
 
@@ -99,6 +99,8 @@ AutonomousAgent is a model-driven, durable process that works typed tasks to com
 **Built-in coordination.** Akka supports coordination through durable workflows and autonomous-agent capabilities, not untracked glue code around the model. An AutonomousAgent can delegate a subtask to a specialist, hand a task off to a peer, lead a team sharing a task list, or moderate a turn-taking conversation between other agents. These patterns are exposed to the model as tools, so coordination is a decision the agent makes inside the runtime's component model.
 
 **Notifications and observability.** The runtime emits a stream of events for the agent's lifecycle, task progression, delegation and handoff, team activity, conversations, and detected struggle. External systems subscribe to that stream to monitor, react, and intervene.
+
+**Governed AI systems.** AutonomousAgent is part of Akka's broader AI systems approach. Guardrails, interaction logging, evaluations, and feedback loops are built into the runtime around the agent, not left as separate infrastructure. That matters more as coordination becomes more dynamic: tracing, evaluation, and interaction history turn distributed multi-agent execution into something humans can inspect, debug, and improve.
 
 ## Fundamental Concepts
 
@@ -193,7 +195,9 @@ The [AutonomousAgent documentation](https://doc.akka.io/sdk/autonomous-agents.ht
 
 AutonomousAgent is the first component built specifically for software that operates on its own. It is not a wrapper, a workflow pattern, or an SDK helper layered over an LLM call. It is a runtime component — with the identity, state, recovery, observability, and governance that Akka already gives every other component in a system.
 
-That is what completes an autonomous operating environment. The same runtime that hosts a service's endpoints, entities, workflows, and views now hosts the agents that operate them. One platform to design, build, deploy, observe, and govern the whole system — no second stack to bolt on, no separate plane for the autonomous parts.
+That is what completes an autonomous operating environment. The same runtime that hosts a service's endpoints, entities, workflows, and views now hosts the agents that operate them. One platform to design, build, deploy, observe, and govern the whole system - no second stack to bolt on, no separate plane for the autonomous parts.
+
+For complex multi-agent systems, explainability becomes harder precisely when it matters most: when interactions are dynamic, long-running, and distributed. Akka's durable cloud stack brings those interactions back under operational control, with enhanced transaction tracing, evaluation support, interaction logging, and HA/DR recovery for complex coordination.
 
 Frameworks made agents programmable. Harnesses made agents usable. Runtimes make agents operable.
 
