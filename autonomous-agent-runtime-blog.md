@@ -121,10 +121,40 @@ The agent is defined by its component description, instructions, and the task ty
 
 ```java
 @Component(
+  id = "escalation-specialist",
+  description = """
+    Drafts on-call escalation notices for temperature readings flagged
+    as critical, including a recommended runbook step.
+  """
+)
+public class EscalationSpecialist extends AutonomousAgent {
+
+  public record EscalationNotice(String summary, String recommendedAction) {}
+
+  public static final TaskDefinition<EscalationNotice> DRAFT_NOTICE =
+    Task.define("draft-notice")
+      .description("Draft an on-call escalation notice for a flagged reading.")
+      .resultConformsTo(EscalationNotice.class);
+
+  @Override
+  public AgentDefinition definition() {
+    return define()
+      .instructions("""
+        Produce a concise escalation notice and a recommended first runbook
+        step for the on-call engineer.
+      """)
+      .capability(TaskAcceptance.of(DRAFT_NOTICE).maxIterationsPerTask(4));
+  }
+}
+```
+
+```java
+@Component(
   id = "temperature-monitor",
   description = """
     Monitors temperature readings and classifies each reading as normal,
-    follow-up, or escalation.
+    follow-up, or escalation. Delegates escalation notice drafting to the
+    on-call specialist.
   """
 )
 public class TemperatureMonitoringAgent extends AutonomousAgent {
@@ -146,8 +176,11 @@ public class TemperatureMonitoringAgent extends AutonomousAgent {
       .instructions("""
         For each reading, classify it as normal, follow-up, or escalation,
         explain the rationale, and flag readings that require escalation.
+        When a reading requires escalation, delegate drafting of the on-call
+        notice to the escalation specialist before returning your decision.
       """)
-      .capability(TaskAcceptance.of(REVIEW_READING).maxIterationsPerTask(8));
+      .capability(TaskAcceptance.of(REVIEW_READING).maxIterationsPerTask(8))
+      .capability(Delegation.to(EscalationSpecialist.class));
   }
 }
 ```
@@ -169,7 +202,9 @@ var snapshot = componentClient
 MonitoringDecision decision = snapshot.result().orElseThrow();
 ```
 
-What is happening underneath is what makes this an autonomous agent rather than an agent call. The agent runs its own loop against the model, persists each step, can call tools or other agents along the way, and survives restarts. The task is a durable entity: it has an ID, it can be queried while it runs, and its result is available after the agent's process has moved on. If the work needs more than one specialist, the agent can delegate or hand off as part of the same task, without an external workflow describing the steps.
+What is happening underneath is what makes this an autonomous agent rather than an agent call. The agent runs its own loop against the model, persists each step, can call tools or other agents along the way, and survives restarts. The task is a durable entity: it has an ID, it can be queried while it runs, and its result is available after the agent's process has moved on.
+
+The monitor declares `Delegation.to(EscalationSpecialist.class)` as a capability and the runtime exposes it to the model as a tool. When the model decides a reading warrants escalation, it delegates the draft to the specialist within the same task. The monitor's typed result is unaffected; the specialist's task runs and persists independently, and both are visible to the surrounding system as first-class entities. No external workflow describes the steps — the coordination is a decision the agent makes inside the runtime's component model. Handoff, teams, and moderated conversations are declared the same way, and the samples below show each pattern end to end.
 
 This pattern carries across the sample applications: summarizing release notes from upstream sources, classifying and tagging medical discharge records, and monitoring IoT sensor data. In each one the shape is the same: a clear component description, model-facing instructions, typed task acceptance, a durable loop, and results that live as first-class entities.
 
@@ -189,7 +224,7 @@ The [AutonomousAgent documentation](https://doc.akka.io/sdk/autonomous-agents.ht
 - [negotiation](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/negotiation) — a facilitator coordinating multi-round offers and counteroffers between buyer and seller.
 - [peerreview](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/peerreview) — a moderator coordinating technical, style, and compliance specialist reviewers.
 - [devteam](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/devteam) — a team lead decomposing a project into tasks; developers self-coordinate to claim work.
-- [deepdive](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/deepdive) — a comprehensive demo: handoff, delegation, teams, emergent behavior, task dependencies, and external approval.
+- [editorial](https://github.com/akka-samples/autonomous-agent-playground/tree/main/src/main/java/demo/editorial) — a comprehensive demo: an editor-in-chief delegates stage tasks to section leads, and each section lead uses a different coordination capability internally (delegation, handoff, teams, moderated conversation). Demonstrates nested coordination, task dependencies, and external approval gates.
 
 ## Toward an Autonomous Operating Environment
 
@@ -209,6 +244,7 @@ Akka is the operating environment for autonomous software.
 - Akka defining autonomous agents: https://doc.akka.io/sdk/autonomous-agents/defining.html
 - Akka autonomous agent tasks: https://doc.akka.io/sdk/autonomous-agents/tasks.html
 - Akka autonomous agent coordination: https://doc.akka.io/sdk/autonomous-agents/coordination.html
+- Akka autonomous agent coordination capabilities: https://doc.akka.io/sdk/autonomous-agents/capabilities.html
 - Akka agents: https://doc.akka.io/sdk/agents.html
 - Akka multi-agent orchestration: https://doc.akka.io/sdk/agents/orchestrating.html
 - Akka workflows: https://doc.akka.io/sdk/workflows.html
